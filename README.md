@@ -41,6 +41,9 @@ If you only need the links and no processing, a simpler plugin will serve you be
 Both are available from the command palette and as ribbon icons, and both can be added to
 the mobile toolbar.
 
+**No ribbon icons?** Since Obsidian 1.15.1, newly created vaults hide the ribbon by default.
+Turn it on in *Settings → Interface → Show ribbon*, or use the commands instead.
+
 ## Settings
 
 | Setting | Default | Notes |
