@@ -44,7 +44,12 @@ try {
 		outdir,
 	});
 	const files = names.map((name) => join(outdir, name.replace(/\.ts$/, ".cjs")));
-	process.exitCode = spawnSync(process.execPath, ["--enable-source-maps", "--test", ...files], { stdio: "inherit" }).status ?? 1;
+	// Node's own time limit can't stop a loop without an end, so this one does. One process
+	// for all the tests: a child of it would stay behind and run on.
+	const args = ["--enable-source-maps", "--test", "--test-isolation=none", ...files];
+	const run = spawnSync(process.execPath, args, { stdio: "inherit", timeout: 60_000, killSignal: "SIGKILL" });
+	if (run.error) console.error(`[test] ${run.error.message}`);
+	process.exitCode = run.status ?? 1;
 } finally {
 	rmSync(outdir, { recursive: true, force: true });
 }
