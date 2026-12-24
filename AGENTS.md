@@ -34,7 +34,8 @@ resize) regardless of saved settings.
 |---|---|
 | `styles.css`, `manifest.json` | Styles and the plugin's metadata, published with `main.js` |
 | `versions.json` | Which Obsidian version each release needs |
-| `esbuild.config.mjs`, `deploy.mjs`, `clean.mjs` | Build, copy into a vault, removal of the build |
+| `test` | Tests of the names, the links and the settings migration, on a made-up vault in memory (`vault.ts`) |
+| `esbuild.config.mjs`, `test.mjs`, `deploy.mjs`, `clean.mjs` | Build, test runner, copy into a vault, removal of the build |
 | `.github/workflows` | `build.yml` (every pull request), `audit.yml` (known vulnerabilities), `release.yml` (releases) |
 
 ## Hard constraint: desktop and mobile
@@ -133,12 +134,13 @@ Every change goes through a branch and a pull request; nothing is committed to `
 2. **Sync:** `git fetch`, switch to `main`, `git pull --ff-only`. If the checkout has uncommitted changes,
    stop and ask; never stash or discard them silently.
 3. **Branch** from the updated `main`: `feat/…`, `fix/…`, `docs/…`, `ci/…`, `chore/…`.
-4. **Implement** on that branch, and update the README when users see the change.
+4. **Implement** on that branch, with tests where names, links or stored settings change, and update the
+   README when users see the change.
 5. **Review** the branch diff for bugs, against the spec and the directory rules, and fix what the review
    confirms.
 6. **Simplify:** a quality pass over the diff, with no change in behaviour.
 7. **Pull request** against `main`, never against another branch. Say what changed and why, and how it was
-   verified: the build, plus what was checked in Obsidian on the desktop and on the phone, and what wasn't.
+   verified: the build and the tests, plus what was checked in Obsidian on the desktop and on the phone, and what wasn't.
    Note any breaking change, such as a renamed command id or setting; `Closes #n` when there is an issue.
    The checks must be green; a red one is fixed, not bypassed.
 8. **Merging is the maintainer's call.** Before anything that depends on a merge (a tag, deleting a
@@ -162,7 +164,8 @@ which ticket it needs.
 ```bash
 npm install
 npm run dev           # watch build
-npm run build         # type-check + production bundle
+npm run build         # type-check (src and test) + production bundle
+npm test              # the tests, with Node's own runner
 npm run deploy        # copy manifest.json + main.js + styles.css into a vault
 npm run build:deploy  # both
 npm run clean         # remove main.js, the only build output
@@ -174,8 +177,12 @@ npm run clean         # remove main.js, the only build output
 - `npm run build` type-checks with `-skipLibCheck`. That is deliberate: the pinned `obsidian.d.ts` has internal
   inconsistencies with current TypeScript, and they are not our code. Check
   `npx tsc --noEmit -p tsconfig.json 2>&1 | grep "src/"` to be sure that `src/` is clean.
-- **CI** runs on every pull request: types and the production build, `clean` with a new build after it, and an
-  audit of the dependencies. There are no automated tests yet.
+- **CI** runs on every pull request: types, the production build and the tests, `clean` with a new build after
+  it, and an audit of the dependencies.
+- **The tests cover what could damage a vault or lose a setting:** the names of new attachments, the links and
+  the migration in `loadSettings()`. A change there comes with a test. The picker, the resizing and `run()`
+  are not covered: check them in Obsidian. The vault of the tests tells names apart by case, as Obsidian's own
+  lookup does, but the disk of Windows does not.
 - **Check a change in Obsidian** before the pull request: desktop, and the phone when it touches the picker, the
   images or the paths. There is no live reload on mobile: build on the desktop, copy the plugin's folder to the
   device, then reload the app.
