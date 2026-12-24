@@ -87,6 +87,7 @@ from this repository, or by hand: download `manifest.json`, `main.js` and
 npm install
 npm run dev      # watch build
 npm run build    # type-check + production bundle
+npm test         # names, links and settings migration
 npm run deploy   # copy manifest.json + main.js + styles.css into a vault
 npm run clean    # remove main.js, the build output
 ```
