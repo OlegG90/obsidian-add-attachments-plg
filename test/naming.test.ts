@@ -30,8 +30,23 @@ test("the index is shared by all extensions", async () => {
 	assert.deepEqual(await batch(["Note_2.pdf"], ["jpg"]), ["Note_3.jpg"]);
 });
 
+test("a number too long for an index is not one", async () => {
+	// A timestamp with milliseconds is past the integers a number holds exactly.
+	const stamp = "Note_20240115123456789.jpg";
+	assert.deepEqual(await batch([stamp], ["jpg", "jpg"]), ["Note_1.jpg", "Note_2.jpg"]);
+	assert.deepEqual(await batch([stamp, "Note_4.jpg"], ["jpg", "jpg"]), ["Note_5.jpg", "Note_6.jpg"]);
+	// The longest one that counts still leaves room to go on.
+	assert.deepEqual(await batch(["Note_999999999999999.jpg"], ["jpg", "jpg"]), ["Note_1000000000000000.jpg", "Note_1000000000000001.jpg"]);
+});
+
+test("names that differ only in case count: on Windows they are the same file", async () => {
+	assert.deepEqual(await batch(["note_1.jpg", "NOTE_2.JPG"], ["jpg"]), ["Note_3.jpg"]);
+	assert.deepEqual(await batch(["note_1"], ["", "jpg"]), ["Note_2", "Note_3.jpg"]);
+	assert.deepEqual(await batch(["ніж_1.jpg"], ["jpg"], { note: "Ніж" }), ["Ніж_2.jpg"]);
+});
+
 test("files of other notes don't count", async () => {
-	const others = ["Other_7.jpg", "My Note_8.jpg", "Note_9_1.jpg", "Note_x.jpg", "Note.jpg", "sub/Note_5.jpg"];
+	const others = ["Other_7.jpg", "My Note_8.jpg", "Note_9_1.jpg", "Note_x.jpg", "Note.jpg", "sub/Note_5.jpg", "Note_6/a.jpg"];
 	assert.deepEqual(await batch(others, ["jpg"]), ["Note_1.jpg"]);
 });
 

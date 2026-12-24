@@ -57,7 +57,7 @@ export class AttachmentNamer {
 		return new AttachmentNamer(base, folder, max + 1);
 	}
 
-	/** Returns a vault path guaranteed not to collide with an existing file. */
+	/** Returns a vault path that no existing file has. */
 	next(app: App, ext: string): string {
 		let candidate = this.counter;
 		let path = this.build(candidate, ext);
@@ -82,14 +82,23 @@ async function resolveFolder(app: App, notePath: string): Promise<string> {
 	return parentFolder(probe);
 }
 
-/** Highest N among files matching "<base>_<N>.<ext>" in the target folder (0 if none). */
+/**
+ * Highest N among files named "<base>_<N>", with or without an extension, in the target
+ * folder (0 if none).
+ *
+ * Case is ignored: on a disk that does so, "note_1.jpg" takes the name "Note_1.jpg", while
+ * getAbstractFileByPath doesn't find it. More than 15 digits are taken for something
+ * else, say a timestamp: counting on from there would leave the integers that a number
+ * holds exactly, and the counter would stop moving.
+ */
 function maxExistingIndex(app: App, folder: string, base: string): number {
 	const dir = folder ? app.vault.getAbstractFileByPath(folder) : app.vault.getRoot();
 	if (!(dir instanceof TFolder)) return 0;
 
-	const pattern = new RegExp(`^${escapeRegExp(base)}_(\\d+)\\.[^.]+$`);
+	const pattern = new RegExp(`^${escapeRegExp(base)}_(\\d{1,15})(\\.[^.]+)?$`, "i");
 	let max = 0;
 	for (const child of dir.children) {
+		if (child instanceof TFolder) continue;
 		const m = child.name.match(pattern);
 		if (m) {
 			const n = parseInt(m[1], 10);
