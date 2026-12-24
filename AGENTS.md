@@ -9,9 +9,10 @@ Add Attachment (`add-attachment`) is an Obsidian community plugin: attach severa
 a link inserted for each, optionally renamed after the note and downscaled if they are images. It is listed in
 the community directory.
 
-The requirements and the design notes are in the maintainer's Obsidian vault, in Ukrainian:
-`40 Проєкти/Obsidian-Projects/AddAttachment/AddAttachment.md`. Read them before designing a feature, and update
-them in the same change when a design decision changes. Where they differ from the code, the code is right.
+**`docs/spec.md` is the specification:** what the plugin does, and the decisions behind it. Read it before
+designing a feature, and update it in the same pull request when the behaviour changes. Where it differs from
+the code, find out which of the two is wrong. The purpose, the comparison with a similar plugin and the history
+are in the maintainer's Obsidian vault, in Ukrainian.
 
 ### Modules (`src/`)
 
@@ -34,6 +35,7 @@ resize) regardless of saved settings.
 |---|---|
 | `styles.css`, `manifest.json` | Styles and the plugin's metadata, published with `main.js` |
 | `versions.json` | Which Obsidian version each release needs |
+| `docs/spec.md` | What the plugin does and why |
 | `test` | Tests of the names, the links and the settings migration, on a made-up vault in memory (`vault.ts`) |
 | `esbuild.config.mjs`, `test.mjs`, `deploy.mjs`, `clean.mjs` | Build, test runner, copy into a vault, removal of the build |
 | `.github/workflows` | `build.yml` (every pull request), `audit.yml` (known vulnerabilities), `release.yml` (releases) |
@@ -93,7 +95,7 @@ cancelled. Both signals are armed at once — the `cancel` event and a focus heu
 
 **Resize failures are not errors.** `tryResize()` never throws; returning `null` means the
 file is copied at its original size. That is the safe fallback for an undecodable format
-(HEIC on older WebViews) or a failed decode of a very large photo.
+(a damaged image, for example) or a failed decode of a very large photo.
 
 ## Community plugins directory review
 
@@ -134,8 +136,8 @@ Every change goes through a branch and a pull request; nothing is committed to `
 2. **Sync:** `git fetch`, switch to `main`, `git pull --ff-only`. If the checkout has uncommitted changes,
    stop and ask; never stash or discard them silently.
 3. **Branch** from the updated `main`: `feat/…`, `fix/…`, `docs/…`, `ci/…`, `chore/…`.
-4. **Implement** on that branch, with tests where names, links or stored settings change, and update the
-   README when users see the change.
+4. **Implement** on that branch, with tests where names, links or stored settings change, and update
+   `docs/spec.md` when the behaviour changes and the README when users see it.
 5. **Review** the branch diff for bugs, against the spec and the directory rules, and fix what the review
    confirms.
 6. **Simplify:** a quality pass over the diff, with no change in behaviour.

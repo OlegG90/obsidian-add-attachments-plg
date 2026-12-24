@@ -69,8 +69,8 @@ to the console. You get the attachment either way; it just isn't downscaled. Fil
 processed one at a time specifically so several large photos can't pile up in memory.
 
 **Other formats.** SVG and animated GIF are never resized (they would lose vector data or
-animation) and pass through untouched. HEIC photos may not decode in older Android
-WebViews — same safe fallback: copied at original size.
+animation) and pass through untouched. So do HEIC photos, which Obsidian can't show: they
+get a plain link. An animated WebP or PNG above the threshold becomes a still image.
 
 ## Installation
 
