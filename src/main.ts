@@ -1,4 +1,4 @@
-import { Editor, MarkdownView, Notice, Plugin, TExternalFile, TFile } from "obsidian";
+import { MarkdownView, Notice, Plugin, TExternalFile, TFile } from "obsidian";
 import {
 	AddAttachmentSettings,
 	AddAttachmentSettingTab,
@@ -55,10 +55,10 @@ export default class AddAttachmentPlugin extends Plugin {
 	}
 
 	/**
-	 * The active note and its editor, if attachments can go there. Otherwise shows a
+	 * The active note and its view, if attachments can go there. Otherwise shows a
 	 * notice (`missingMessage` when no note is open) and returns null.
 	 */
-	private activeTarget(missingMessage: string): { note: TFile; editor: Editor } | null {
+	private activeTarget(missingMessage: string): { note: TFile; view: MarkdownView } | null {
 		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
 		if (!view?.file || !view.editor) {
 			new Notice(missingMessage);
@@ -76,11 +76,11 @@ export default class AddAttachmentPlugin extends Plugin {
 			new Notice("Add Attachment: switch the note to editing mode first.");
 			return null;
 		}
-		return { note: view.file, editor: view.editor };
+		return { note: view.file, view };
 	}
 
 	/**
-	 * Pick files, process each, save into the vault, and insert a link at the cursor.
+	 * Pick files, process each, save into the vault, and insert the links into the note.
 	 * "original" runs with rename + resize forced off, whatever the saved settings say.
 	 */
 	private async run(mode: RunMode): Promise<void> {
@@ -94,20 +94,20 @@ export default class AddAttachmentPlugin extends Plugin {
 		if (files.length === 0) return;
 
 		// Re-resolve the active note AFTER the picker: the OS dialog can stay open for a
-		// long time and the user may switch notes meanwhile. Insert into whatever is active
-		// now — never write links into a stale editor or name files after the old note.
+		// long time and the user may switch notes meanwhile. The files belong to the note that
+		// is active now; from here on it stays the target, whatever is opened next.
 		const target = this.activeTarget("Add Attachment: no note is open — nothing inserted.");
 		if (!target) return;
-		const { note, editor } = target;
+		const { note, view } = target;
 
 		// Built once per batch so the running index is shared across all files.
 		const namer = settings.renameFiles
 			? await AttachmentNamer.create(this.app, note.path, note.basename)
 			: null;
 
-		// links.length IS the success count, so there is no second counter to keep in
-		// sync with it — a file that produced no link is failed by construction.
-		const links: string[] = [];
+		// saved.length IS the success count, so there is no second counter to keep in
+		// sync with it — a file that is not in it is failed by construction.
+		const saved: TFile[] = [];
 		let done = 0;
 		const progress = new Notice(`Add Attachment: 0 / ${files.length}`, 0);
 
@@ -127,28 +127,38 @@ export default class AddAttachmentPlugin extends Plugin {
 					// The API promises a TFile; route anything else through the failure log.
 					throw new Error(`vault returned no file for ${targetPath}`);
 				}
-				links.push(buildLink(this.app, created, note.path));
+				saved.push(created);
 			} catch (e) {
 				console.error("[add-attachment] failed for", file.name, e);
 			}
 			done++;
-			const pending = done - links.length;
+			const pending = done - saved.length;
 			progress.setMessage(
 				`Add Attachment: ${done} / ${files.length}${pending ? ` (${pending} failed)` : ""}`,
 			);
 		}
 
-		const failed = files.length - links.length;
+		const failed = files.length - saved.length;
+		const failures = failed ? `, ${failed} failed` : "";
 		const label = mode === "original" ? "original " : "";
 		try {
-			// One edit for the whole batch: a single undo step, and the delimiter only
-			// ever lands between links.
-			insertLinks(editor, links, settings.linkDelimiter);
+			// Built only now: the note may have been moved meanwhile, and a relative link
+			// depends on its folder. One edit for the whole batch.
+			const links = saved.map((file) => buildLink(this.app, file, note.path));
+			const where = await insertLinks(this.app, view, note, links, settings.linkDelimiter);
+			const place = where === "end" && saved.length ? ` Links are at the end of "${note.basename}".` : "";
 
 			// Obsidian times this notice out itself — no timer of ours to leak or cancel.
 			new Notice(
-				`Add Attachment: ${links.length} ${label}added${failed ? `, ${failed} failed` : ""}.`,
+				`Add Attachment: ${saved.length} ${label}added${failures}.${place}`,
 				5000,
+			);
+		} catch (e) {
+			// The note may be gone by now. The files are saved, so say that only the links are missing.
+			console.error("[add-attachment] links not inserted into", note.path, e);
+			new Notice(
+				`Add Attachment: ${saved.length} ${label}saved${failures}, but the links could not be inserted into "${note.basename}".`,
+				10000,
 			);
 		} finally {
 			// The progress notice is persistent (timeout 0), so always take it down.

@@ -22,7 +22,7 @@ are in the maintainer's Obsidian vault, in Ukrainian.
 | `attachmentPicker.ts` | Hidden `<input type=file multiple>`, resolves to `File[]` (or `[]` on cancel) |
 | `attachmentProcessor.ts` | Canvas resize; returns `null` to mean "copy the original untouched" |
 | `naming.ts` | `AttachmentNamer` — collision-free `<note>_<index>.<ext>` paths |
-| `linkInserter.ts` | `buildLink` + `insertLinks` (one edit per batch) |
+| `linkInserter.ts` | `buildLink` + `insertLinks` (one edit per batch, always into the note the files were added for) |
 | `settings.ts` | Settings interface, defaults, declarative settings tab |
 
 `mode` is `"normal" | "original"` and is **stated by each call site**, never inferred from

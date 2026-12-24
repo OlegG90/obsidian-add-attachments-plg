@@ -39,7 +39,7 @@ users bind hotkeys and buttons of the mobile toolbar to them, so they don't chan
 4. **The files, one after another:** scale the image, choose the name, save. A missing folder is
    created. A file
    that fails is logged to the console and doesn't stop the others.
-5. **The links,** all in one edit when the last file is done.
+5. **The links,** all in one edit when the last file is done, into the note of step 3 ([below](#links)).
 
 A notice counts the files while they are processed. At the end another one says how many were added and, if
 any, how many failed.
@@ -87,6 +87,10 @@ none.
   a plain link.
 - The links go in at the cursor and replace the selection, if there is one. A batch is one edit, so one undo
   removes all its links; the files stay.
+- **They always go into the note the files were added for.** If its tab shows something else by the time the last
+  file is done, is in reading mode or is closed, the links go to the end of the note, on a line of their own, and
+  the notice says so; if the note is not open in an editor then, undo doesn't remove them. If the note can't be written any more, for example because it was deleted, a notice says that
+  the files are saved without links.
 - The separator stands only between the links of a batch, not after the last one.
 
 ## Settings
@@ -105,8 +109,6 @@ none.
 
 ## Limitations
 
-- **Switching notes during a batch:** when another note is opened in the same tab before the last file is done, the
-  links go into that note. This is a known defect.
 - **Animated images:** GIF is never scaled. An animated WebP or PNG above the threshold becomes a still image.
 - **HEIC** is not scaled and gets a plain link, because Obsidian doesn't show it.
 - **Very large photos** are decoded in full before they are scaled. On a phone with little memory that can fail;
