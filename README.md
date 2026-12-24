@@ -9,7 +9,8 @@ native dependencies.
 ## What it does
 
 - **Pick many files in one go.** One dialog, one batch, links inserted at the cursor in a
-  single edit — so a batch is a single undo step.
+  single edit — so a batch is a single undo step. If you have moved on to another note by the
+  time the files are ready, the links go to the end of the note you attached them to.
 - **Saves where you told Obsidian to.** The target folder comes from
   *Settings → Files and links → Default location for new attachments*; the plugin never
   second-guesses that setting.

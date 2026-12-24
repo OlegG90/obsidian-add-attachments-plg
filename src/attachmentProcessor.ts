@@ -40,8 +40,8 @@ export async function processFile(
 
 /**
  * Returns a resized ArrayBuffer, or null to signal "use the original untouched".
- * Null covers: image already within threshold, unsupported/undecodable format
- * (e.g. HEIC on older WebViews), or any Canvas failure — never throws.
+ * Null covers: image already within threshold, one that can't be decoded (damaged, or
+ * too large for the memory), or any Canvas failure — never throws.
  */
 async function tryResize(
 	file: File,
